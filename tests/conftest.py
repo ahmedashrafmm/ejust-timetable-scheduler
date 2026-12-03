@@ -30,6 +30,28 @@ def rewrite(folder: Path, name: str, text: str) -> None:
     (folder / name).write_text(text, encoding="utf-8", newline="")
 
 
+OFF_HEADER = ("groups,course_id,lectures,tutorials,tutorial_length,labs,practicals_per,"
+              "elective_block,students,lecturers,tas,lab_room\n")
+
+
+def make_sem(folder: Path, *, offerings: str, groups: str | None = None, slots: str | None = None,
+             rooms: str | None = None, yaml_text: str | None = None):
+    """Rewrite parts of a tiny copy and load it. `offerings` rows use OFF_HEADER columns."""
+    from ejust_timetable.loader import load_semester
+
+    rewrite(folder, "offerings.csv", OFF_HEADER + offerings)
+    if groups is not None:
+        rewrite(folder, "groups.csv",
+                "group_id,year,program,sections,students_per_section,first_section,label\n" + groups)
+    if slots is not None:
+        rewrite(folder, "TimeSlots.csv", "Day,StartTime,EndTime\n" + slots)
+    if rooms is not None:
+        rewrite(folder, "Rooms.csv", "RoomID,Type,Capacity\n" + rooms)
+    if yaml_text is not None:
+        rewrite(folder, "semester.yaml", yaml_text)
+    return load_semester(folder)
+
+
 def excelify(folder: Path) -> None:
     """Rewrite every CSV the way Excel saves it: BOM, CRLF, padded cells, blank rows."""
     for p in folder.glob("*.csv"):
