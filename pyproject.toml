@@ -17,4 +17,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: solves the full real semester"]
+markers = [
+  "slow: solves the full real semester",
+  "solver: needs OR-Tools (run in CI; blocked locally by Smart App Control)",
+]
