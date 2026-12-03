@@ -16,3 +16,9 @@ jobs:
           cache: pip
       - run: pip install .[dev]
       - run: pytest -q -ra
+      - name: Solve Fall (artifact for local site work)
+        run: python -m ejust_timetable solve data/fall -o fall.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fall-json
+          path: fall.json
