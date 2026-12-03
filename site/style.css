@@ -1,59 +1,116 @@
+/* EJUST timetable — styled after the official CSIT timetable sheet */
 :root {
-  --bg: #f6f7f9; --card: #fff; --ink: #1d2330; --muted: #5f6b7a; --line: #dfe3e8; --accent: #1f5fbf;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ink: #111;
+  --muted: #555;
+  --line: #2b2b2b;
+  --soft-line: #b9b9b9;
+  --head: #f8cbad;        /* peach header rows */
+  --head-2: #fbe0cf;
+  --time-a: #ff9a1f;      /* orange time cells */
+  --time-b: #ff3b2f;      /* red time cells */
+  --bar: #1f2a33;         /* dark bar between days */
+  --page: #eef0f3;
+  --accent: #b3261e;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); }
-header { padding: 1rem 1.25rem .25rem; }
-h1 { margin: 0; font-size: 1.4rem; }
-.sub { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; }
-nav { display: flex; flex-wrap: wrap; gap: .75rem; padding: .75rem 1.25rem; }
-nav label { display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); gap: .2rem; }
-select { font: inherit; font-size: .95rem; padding: .35rem .5rem; border: 1px solid var(--line);
-         border-radius: 6px; background: var(--card); color: var(--ink); min-width: 11rem; }
-main { padding: 0 1.25rem 1rem; }
-h2 { font-size: 1.1rem; margin: .5rem 0 .75rem; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+
+/* top bar */
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1.5rem;
+  padding: .8rem 1.25rem; background: #fff; border-bottom: 4px solid var(--bar);
+  position: sticky; top: 0; z-index: 20;
+}
+.brand { display: flex; align-items: center; gap: .6rem; }
+.logo {
+  background: var(--accent); color: #fff; font-weight: 800; letter-spacing: .04em; font-size: .8rem;
+  padding: .35rem .5rem; border-radius: 4px;
+}
+h1 { margin: 0; font-size: 1.35rem; font-weight: 700; }
+nav { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; }
+nav label { display: flex; flex-direction: column; gap: .15rem; font-size: .7rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+select, button {
+  font: inherit; font-size: .9rem; padding: .4rem .6rem; border: 1px solid #c8cdd3; border-radius: 6px;
+  background: #fff; color: var(--ink); min-width: 10rem;
+}
+button { min-width: 0; cursor: pointer; background: var(--bar); color: #fff; border-color: var(--bar); font-weight: 600; }
+button:hover { opacity: .9; }
+
+main { padding: 1rem 1.25rem; }
+h2 { margin: 0 0 .75rem; font-size: 1.15rem; }
 .error { color: #a40000; background: #fff0f0; padding: .6rem .8rem; border-radius: 6px; }
-footer { padding: 1rem 1.25rem 2rem; color: var(--muted); font-size: .8rem; }
+.empty { color: var(--muted); padding: 1rem 0; }
+footer { padding: .5rem 1.25rem 2rem; color: var(--muted); font-size: .8rem; }
 footer a { color: var(--accent); }
 
-/* week grid */
-.grid { display: grid; gap: 4px; }
-.grid .head { font-weight: 600; font-size: .85rem; text-align: center; padding: .3rem; }
-.grid .time { font-size: .75rem; color: var(--muted); text-align: right; padding: .3rem .4rem 0 0; white-space: nowrap; }
-.cell { background: var(--card); border: 1px solid var(--line); border-radius: 6px; min-height: 5.5rem;
-        display: flex; flex-direction: column; gap: 3px; padding: 3px; }
-.cell .row { display: flex; gap: 3px; flex: 1; }
-.cell .half { flex: 1; display: flex; gap: 3px; min-height: 2.6rem; }
-.cell .half + .half { border-top: 1px dashed var(--line); padding-top: 3px; }
-.card { flex: 1; border-radius: 5px; padding: .3rem .4rem; font-size: .75rem; line-height: 1.25;
-        border-left: 4px solid hsl(var(--h) 55% 45%); background: hsl(var(--h) 70% 95%); min-width: 0; }
-.card .code { font-weight: 700; }
-.card .name { display: block; overflow: hidden; text-overflow: ellipsis; }
-.card .meta { color: var(--muted); display: block; }
-.badge { display: inline-block; font-size: .65rem; font-weight: 600; padding: 0 .3rem; border-radius: 3px;
-         margin-left: .25rem; background: #e6e9ee; color: #333; text-transform: uppercase; letter-spacing: .02em; }
-.badge.lecture { background: #dce8ff; color: #123f86; }
-.badge.lab { background: #e3f5e1; color: #1d5b18; }
-.badge.tutorial { background: #fff0d6; color: #7a4b00; }
-.empty { color: var(--muted); padding: 1rem 0; }
+/* ---- the sheet ------------------------------------------------------------------------- */
+.sheet-wrap { overflow-x: auto; background: #fff; border: 2px solid var(--line); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+.sheet {
+  display: grid; position: relative; width: 100%;
+  font-family: "Times New Roman", Times, serif;
+}
+.sheet > div { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0;
+               overflow-wrap: anywhere; }
+.sheet .hd {
+  background: var(--head); font-weight: 700; font-size: .8rem; text-align: center;
+  display: flex; align-items: center; justify-content: center; padding: .15rem .3rem;
+}
+.sheet .hd.label { justify-content: flex-start; background: var(--head-2); }
+.sheet .hd.year { font-size: .9rem; }
+.sheet .day {
+  background: #fff; font-weight: 700; font-size: .8rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.sheet .day span { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .05em; }
+.sheet .time {
+  font-weight: 700; font-size: .72rem; text-align: center; line-height: 1.1;
+  display: flex; align-items: center; justify-content: center; padding: 0 .2rem; white-space: nowrap;
+  background: #fff;
+}
+.sheet .time.b1 { background: var(--time-b); }
+.sheet .time.b4 { background: var(--time-a); }
+.sheet .bar { background: var(--bar); border-color: var(--bar); }
+.sheet .blank { background: #fff; border-right-color: var(--soft-line); border-bottom-color: var(--soft-line); }
+.sheet .blank.end { border-bottom-color: var(--line); }
 
-/* phones: one list per day */
+.sheet .s {
+  z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: .2rem .25rem; font-weight: 700; font-size: .72rem; line-height: 1.2;
+  overflow: hidden; background: var(--c);
+}
+.sheet .s .opt + .opt { margin-top: .15rem; }
+.sheet .s .opt + .opt::before { content: "/ "; }
+.sheet .s .kind { display: block; letter-spacing: .03em; }
+.sheet .s .who, .sheet .s .room { display: block; font-weight: 700; }
+.sheet .s .room { font-weight: 600; }
+
+/* personal views: days across */
+.sheet.week .hd.dayhead { font-size: .85rem; }
+
+/* phones: personal views become a day list */
 .days { display: none; }
 @media (max-width: 700px) {
-  .grid { display: none; }
+  .topbar { position: static; }
+  nav, nav label, select { width: 100%; }
+  .sheet-wrap.personal { display: none; }
   .days { display: block; }
-  .day h3 { font-size: .95rem; margin: 1rem 0 .4rem; }
-  .day .item { display: flex; gap: .5rem; margin-bottom: 4px; }
-  .day .when { width: 5.2rem; flex: none; font-size: .75rem; color: var(--muted); padding-top: .3rem; }
-  select { min-width: 0; width: 100%; }
-  nav label { flex: 1 1 100%; }
+  .days h3 { margin: 1rem 0 .4rem; font-size: .95rem; background: var(--head); padding: .3rem .5rem; border: 1px solid var(--line); }
+  .days .item { display: flex; border: 1px solid var(--line); border-top: 0; background: #fff; }
+  .days .when { width: 5.6rem; flex: none; font-size: .75rem; font-weight: 700; padding: .45rem .4rem;
+                background: var(--head-2); border-right: 1px solid var(--line); }
+  .days .card { flex: 1; padding: .45rem .55rem; font-size: .82rem; background: var(--c); font-weight: 600; }
+  .days .card .kind, .days .card .who, .days .card .room { display: block; font-weight: 500; }
 }
 
 @media print {
-  nav, footer { display: none; }
-  body { background: #fff; }
-  .grid { display: grid !important; }
+  @page { size: A3 landscape; margin: 8mm; }
+  .topbar nav, footer, #print { display: none; }
+  .topbar { position: static; border: 0; padding: 0 0 .3rem; }
+  body, main { background: #fff; padding: 0; }
+  .sheet-wrap { overflow: visible; box-shadow: none; }
+  .sheet-wrap.personal { display: block !important; }
   .days { display: none !important; }
-  .cell { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

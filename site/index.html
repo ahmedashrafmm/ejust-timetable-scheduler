@@ -4,26 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EJUST Timetable</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-  <header>
-    <h1>EJUST Timetable</h1>
-    <p class="sub">CSIT · generated with constraint programming (OR-Tools CP-SAT)</p>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">E-JUST</span>
+      <h1>Timetable</h1>
+    </div>
+    <nav id="pickers" aria-label="Choose a timetable">
+      <label><span>Semester</span><select id="semester"></select></label>
+      <label><span>View</span>
+        <select id="view">
+          <option value="year">Whole year</option>
+          <option value="section">Section</option>
+          <option value="professor">Professor / Doctor</option>
+          <option value="ta">Teaching assistant</option>
+          <option value="room">Room</option>
+        </select>
+      </label>
+      <label><span>Show</span><select id="entity"></select></label>
+      <button id="print" type="button" title="Print or save as PDF">Print</button>
+    </nav>
   </header>
-
-  <nav id="pickers" aria-label="Choose a timetable">
-    <label>Semester <select id="semester"></select></label>
-    <label>View
-      <select id="view">
-        <option value="section">Section</option>
-        <option value="professor">Professor / Doctor</option>
-        <option value="ta">Teaching assistant</option>
-        <option value="room">Room</option>
-      </select>
-    </label>
-    <label>Show <select id="entity"></select></label>
-  </nav>
 
   <main>
     <h2 id="title"></h2>
@@ -35,6 +38,6 @@
     <span id="generated"></span>
     · <a href="https://github.com/ahmedashrafmm/ejust-timetable-scheduler">source on GitHub</a>
   </footer>
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
