@@ -228,7 +228,7 @@ def add_soft(sem: Semester, sessions: list[Session], b: Built) -> dict[str, obje
     # TA balance: sections per option within one offering row
     rows: dict[str, list[str]] = defaultdict(list)
     for u in b.y:
-        if "|" in u and len(b.y[u]) > 1:
+        if "|" in u and not u.endswith("|LEC") and len(b.y[u]) > 1:
             rows[u.split("|")[0]].append(u)
     spans = []
     for tag, us in rows.items():
@@ -299,8 +299,13 @@ def solve(sem: Semester, sessions: list[Session], time_limit_s: int | None = Non
         b.model.Minimize(sum(w.get(k, 0) * v for k, v in terms.items()))
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = float(time_limit_s or sem.config.time_limit_s)
+    # Deterministic search: the same data always gives the same timetable, so a republish never
+    # moves anyone's classes unless the data changed. Wall-clock limit is only a safety net.
+    limit = float(time_limit_s or sem.config.time_limit_s)
     solver.parameters.num_workers = 8
+    solver.parameters.interleave_search = True
+    solver.parameters.max_deterministic_time = limit
+    solver.parameters.max_time_in_seconds = limit * 4
     solver.parameters.random_seed = seed
     st = solver.Solve(b.model)
     if st == cp_model.INFEASIBLE:

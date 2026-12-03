@@ -88,6 +88,12 @@ def test_fallback_to_qualified(tiny_copy):
     assert tut.teacher_options == (("T1",),)          # qualified TA (T2 only has C101)
 
 
+def test_fallback_lectures_of_one_row_share_a_lecturer(tiny_copy):
+    rewrite(tiny_copy, "offerings.csv", "groups,course_id,lectures\nG1,C101,2\n")
+    lecs = expand_sessions(load_semester(tiny_copy))
+    assert len(lecs) == 2 and lecs[0].unit == lecs[1].unit
+
+
 def test_lab_only_qualification_used_when_no_ta(tiny_copy):
     rewrite(tiny_copy, "instructors.csv",
             "InstructorID,Name,Role,PreferredSlots,QualifiedCourses\n"

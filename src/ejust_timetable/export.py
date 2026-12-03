@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .checker import check
 from .loader import DataError, load_semester
 from .model import Semester
 from .sessions import Session, expand_sessions
@@ -61,6 +60,7 @@ class BuildReport:
 
 
 def solve_semester(folder: Path, time_limit_s: int | None = None) -> tuple[SemesterReport, dict | None]:
+    from .checker import check
     from .explain import explain_infeasible
     from .solver import solve
     from .validate import precheck
@@ -93,8 +93,26 @@ def solve_semester(folder: Path, time_limit_s: int | None = None) -> tuple[Semes
     return rep, semester_json(sem, sessions, res)
 
 
+MARKER = ".ejust-build"
+
+
+def unsafe_output(data_root: Path, site_src: Path, out: Path) -> str | None:
+    """Why `out` must not be wiped and rebuilt, or None if it is safe."""
+    o = Path(out).resolve()
+    for p in (data_root, site_src, Path.cwd()):
+        rp = Path(p).resolve()
+        if o == rp or o in rp.parents:
+            return f"refusing to build into {out}: it is or contains {p}"
+    if o.exists() and any(o.iterdir()) and not (o / MARKER).exists():
+        return f"refusing to replace {out}: it already exists and was not made by a previous build"
+    return None
+
+
 def build_site(data_root: Path, site_src: Path, out: Path) -> BuildReport:
     data_root, site_src, out = Path(data_root), Path(site_src), Path(out)
+    problem = unsafe_output(data_root, site_src, out)
+    if problem:
+        return BuildReport(False, [problem])
     report = BuildReport(True)
     docs: dict[str, dict] = {}
     for folder in sorted(p for p in data_root.iterdir() if p.is_dir() and (p / "semester.yaml").exists()):
@@ -114,6 +132,7 @@ def build_site(data_root: Path, site_src: Path, out: Path) -> BuildReport:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(site_src, out)
+    (out / MARKER).write_text("made by `python -m ejust_timetable build`; safe to delete\n", encoding="utf-8")
     (out / "data").mkdir(exist_ok=True)
     index = []
     for sid, doc in docs.items():

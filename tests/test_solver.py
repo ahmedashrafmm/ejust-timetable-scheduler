@@ -71,6 +71,15 @@ def test_joint_lecture_blocks_both_groups(tiny_copy):
     assert all(not p.start.startswith(block) for p in res.placements if "-T" in p.session_id)
 
 
+def test_same_input_gives_same_timetable(tiny):
+    from ejust_timetable.solver import solve
+
+    ss = expand_sessions(tiny)
+    a = solve(tiny, ss, time_limit_s=20, soft=True).placements
+    b = solve(tiny, ss, time_limit_s=20, soft=True).placements
+    assert a == b
+
+
 def test_rooms_respect_capacity_and_pins(tiny_copy):
     sem = make_sem(tiny_copy, offerings="G1,C102,1,0,,1,,,,P1,T1,L1\n")
     ss, res = solve_checked(sem)

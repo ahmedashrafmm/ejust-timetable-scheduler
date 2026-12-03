@@ -3,6 +3,9 @@ name: deploy
 on:
   push:
     branches: [main]
+    # README/docs commits do not republish; the solve is deterministic, so republishing the same data
+    # gives the same timetable.
+    paths: ["data/**", "site/**", "src/**", "pyproject.toml", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 permissions:

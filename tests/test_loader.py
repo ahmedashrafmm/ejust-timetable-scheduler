@@ -73,6 +73,34 @@ def test_missing_column_and_bad_int_collect_all_issues(tiny_copy):
     assert {"Rooms.csv", "groups.csv"} <= files
 
 
+def test_overlapping_or_duplicate_blocks_are_issues(tiny_copy):
+    rewrite(tiny_copy, "TimeSlots.csv",
+            "Day,StartTime,EndTime\n"
+            "Sunday,9:00 AM,10:40 AM\nSunday,9:00 AM,10:40 AM\n"
+            "Monday,9:00 AM,10:40 AM\nMonday,10:00 AM,11:40 AM\n")
+    with pytest.raises(DataError) as e:
+        load_semester(tiny_copy)
+    text = " ".join(str(i) for i in e.value.issues)
+    assert "Sunday" in text and "Monday" in text and "overlap" in text
+
+
+@pytest.mark.parametrize("yaml_text", ["name: X\ntime_limit_s: 5m\n", "name: X\navoid_blocks: 4\n",
+                                       "name: [unclosed\n", "name: X\nweights: 3\n"])
+def test_bad_semester_yaml_is_an_issue(tiny_copy, yaml_text):
+    rewrite(tiny_copy, "semester.yaml", yaml_text)
+    with pytest.raises(DataError) as e:
+        load_semester(tiny_copy)
+    assert any(i.file == "semester.yaml" for i in e.value.issues)
+
+
+def test_excel_cp1252_csv_loads(tiny_copy):
+    p = tiny_copy / "Courses.csv"
+    p.write_bytes("CourseID,CourseName,Credits,Type\r\nC101,Calcul\xe9 1,3,L\r\nC102,Demo,3,L\r\n"
+                  .encode("cp1252"))
+    sem = load_semester(tiny_copy)
+    assert sem.courses["C101"].name == "Calculé 1"
+
+
 def test_ampm_and_24h_times(tiny_copy):
     rewrite(tiny_copy, "TimeSlots.csv",
             "Day,StartTime,EndTime\n"

@@ -57,9 +57,10 @@ def expand_sessions(sem: Semester) -> list[Session]:
         block = o.elective_block or None
 
         for n in range(1, o.lectures + 1):
-            sid = f"{tag}-L{n}"
+            sid = f"{tag}-L{n}"   # all lectures of a row share one unit -> one lecturer choice
             out.append(Session(sid, o.course_id, "lecture", "full", o.groups, None, whole, "Lecture", None,
-                               lecture_options(sem, o), sid, keys, block, n if block else None, o.label))
+                               lecture_options(sem, o), f"{tag}|LEC", keys, block, n if block else None,
+                               o.label))
 
         if o.tutorials == 0 and o.labs == 0:
             continue

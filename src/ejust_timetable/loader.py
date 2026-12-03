@@ -6,6 +6,7 @@ the CSVs sees every mistake at once.
 from __future__ import annotations
 
 import csv
+import io
 import re
 from datetime import datetime, time
 from pathlib import Path
@@ -40,7 +41,12 @@ class _Reader:
         if not path.exists():
             self.issues.append(Issue(name, None, "file is missing"))
             return []
-        with open(path, encoding="utf-8-sig", newline="") as f:
+        raw = path.read_bytes()
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("cp1252", errors="replace")   # Excel's default "CSV (Comma delimited)"
+        with io.StringIO(text, newline="") as f:
             reader = csv.reader(f)
             try:
                 header = [h.strip().lower() for h in next(reader)]
@@ -90,26 +96,71 @@ def _parse_qualified(s: str) -> tuple[frozenset[str], frozenset[str]]:
     return frozenset(qualified), frozenset(lab_only)
 
 
+def _read_config(folder: Path, issues: list[Issue]) -> SemesterConfig:
+    F = "semester.yaml"
+    path = folder / F
+    raw: object = {}
+    if path.exists():
+        try:
+            raw = yaml.safe_load(path.read_bytes().decode("utf-8-sig", errors="replace")) or {}
+        except yaml.YAMLError as e:
+            issues.append(Issue(F, None, f"not valid YAML ({str(e).splitlines()[0]})"))
+            raw = {}
+    if not isinstance(raw, dict):
+        issues.append(Issue(F, None, "must be a list of 'key: value' lines"))
+        raw = {}
+    if not raw.get("name"):
+        issues.append(Issue(F, None, "'name' is required"))
+
+    def whole(key: str, value: object) -> int | None:
+        if isinstance(value, bool) or not isinstance(value, int):
+            issues.append(Issue(F, None, f"'{key}' must be a whole number, got {value!r}"))
+            return None
+        return value
+
+    weights = dict(DEFAULT_WEIGHTS)
+    w = raw.get("weights") or {}
+    if not isinstance(w, dict):
+        issues.append(Issue(F, None, "'weights' must be 'name: number' lines"))
+        w = {}
+    for k, v in w.items():
+        if k not in DEFAULT_WEIGHTS:
+            issues.append(Issue(F, None, f"unknown weight '{k}' (use {', '.join(DEFAULT_WEIGHTS)})"))
+        elif (n := whole(f"weights.{k}", v)) is not None:
+            weights[k] = n
+    limit = whole("time_limit_s", raw.get("time_limit_s", 120))
+    avoid = raw.get("avoid_blocks") or []
+    if not isinstance(avoid, list):
+        issues.append(Issue(F, None, f"'avoid_blocks' must be a list like [4], got {avoid!r}"))
+        avoid = []
+    avoid_ints = [n for i, x in enumerate(avoid) if (n := whole(f"avoid_blocks[{i}]", x)) is not None]
+    return SemesterConfig(id=folder.name, name=str(raw.get("name", folder.name)),
+                          hidden=bool(raw.get("hidden", False)), time_limit_s=limit or 120,
+                          weights=weights, avoid_blocks=tuple(avoid_ints))
+
+
+def _overlap_issues(blocks: list[Block]) -> list[Issue]:
+    out = []
+    by_day: dict[str, list[Block]] = {}
+    for b in blocks:
+        by_day.setdefault(b.day, []).append(b)
+    for day, bs in by_day.items():
+        bs.sort(key=lambda b: b.start)
+        for a, b in zip(bs, bs[1:]):
+            if b.start < a.end:
+                out.append(Issue("TimeSlots.csv", None,
+                                 f"{day}: {a.start:%H:%M}-{a.end:%H:%M} and {b.start:%H:%M}-{b.end:%H:%M} "
+                                 "overlap (duplicate or overlapping row)"))
+    return out
+
+
 def load_semester(folder: Path) -> Semester:
     folder = Path(folder)
     r = _Reader(folder)
 
     # --- semester.yaml
     cfg_path = folder / "semester.yaml"
-    raw: dict = {}
-    if cfg_path.exists():
-        raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8-sig")) or {}
-    if not raw.get("name"):
-        r.issues.append(Issue("semester.yaml", None, "'name' is required"))
-    weights = dict(DEFAULT_WEIGHTS)
-    weights.update({k: int(v) for k, v in (raw.get("weights") or {}).items()})
-    config = SemesterConfig(
-        id=folder.name, name=str(raw.get("name", folder.name)),
-        hidden=bool(raw.get("hidden", False)),
-        time_limit_s=int(raw.get("time_limit_s", 120)),
-        weights=weights,
-        avoid_blocks=tuple(int(x) for x in (raw.get("avoid_blocks") or ())),
-    )
+    config = _read_config(folder, r.issues)
 
     # --- TimeSlots.csv
     blocks = []
@@ -120,6 +171,7 @@ def load_semester(folder: Path) -> Semester:
                 r.issues.append(Issue("TimeSlots.csv", n, "EndTime must be after StartTime"))
             else:
                 blocks.append(Block("", row["day"].capitalize(), 0, s, e))
+    r.issues += _overlap_issues(blocks)
 
     # --- Rooms.csv
     rooms, seen = [], set()
