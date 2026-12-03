@@ -161,13 +161,13 @@ function renderYear(doc, year) {
   for (const c of cells.values()) html += blockHTML(doc, c.list, "year", c.row, c.col, c.span);
 
   const rows = `repeat(3, auto) ` + doc.days.map(() => `repeat(${H}, minmax(2.9rem, auto)) .55rem`).join(" ");
-  return `<div class="sheet" style="flex:${n} 0 calc(6.3rem + ${n} * 6.2rem);min-width:calc(6.3rem + ${n} * 6.2rem);grid-template-columns:2rem 4.3rem repeat(${n}, minmax(0, 1fr));grid-template-rows:${rows}">${html}</div>`;
+  return `<div class="sheet" style="flex:${n} 0 calc(6.3rem + ${n} * 5.2rem);min-width:calc(6.3rem + ${n} * 5.2rem);grid-template-columns:2rem 4.3rem repeat(${n}, minmax(0, 1fr));grid-template-rows:${rows}">${html}</div>`;
 }
 
 // all years side by side, separated by black bars — the layout of the printed sheet
 function renderSheet(doc, years) {
   const cols = years.map((y) => doc.sections.filter((s) => String(s.year) === String(y)).length);
-  const minW = `calc(${years.length} * 6.3rem + ${cols.reduce((a, b) => a + b, 0)} * 6.2rem + ${years.length - 1} * 10px)`;
+  const minW = `calc(${years.length} * 6.3rem + ${cols.reduce((a, b) => a + b, 0)} * 5.2rem + ${years.length - 1} * 10px)`;
   return `<div class="sheet-wrap"><div class="panels" style="min-width:${minW}">${years.map((y) => renderYear(doc, y)).join(`<div class="gap"></div>`)}</div></div>`;
 }
 
@@ -232,10 +232,26 @@ function render() {
   if (state.view === "year") {
     const years = ent.id === "all" ? ents.filter((e) => e.id !== "all").map((e) => e.id) : [ent.id];
     $("timetable").innerHTML = renderSheet(doc, years);
-    return;
+  } else {
+    const list = sessionsFor(doc, state.view, ent.id);
+    $("timetable").innerHTML = list.length ? renderWeek(doc, list, state.view) : `<p class="empty">No sessions.</p>`;
   }
-  const list = sessionsFor(doc, state.view, ent.id);
-  $("timetable").innerHTML = list.length ? renderWeek(doc, list, state.view) : `<p class="empty">No sessions.</p>`;
+  fit();
+}
+
+// ---- fit to window: shrink a sheet that is wider than the window, instead of scrolling sideways ----
+state.fit = localStorage.getItem("ejust-fit") !== "off";
+
+function fit() {
+  $("fit").textContent = state.fit ? "Actual size" : "Fit to window";
+  $("fit").setAttribute("aria-pressed", String(state.fit));
+  for (const wrap of document.querySelectorAll(".sheet-wrap")) {
+    const inner = wrap.firstElementChild;
+    if (!inner) continue;
+    inner.style.zoom = "";
+    const avail = wrap.clientWidth, need = inner.scrollWidth;
+    if (state.fit && avail > 0 && need > avail) inner.style.zoom = String(avail / need);
+  }
 }
 
 async function loadSemester(id) {
@@ -274,15 +290,23 @@ $("semester").addEventListener("change", async (e) => {
 $("view").addEventListener("change", (e) => { state.view = e.target.value; state.id = null; render(); });
 $("entity").addEventListener("change", (e) => { state.id = e.target.value; render(); });
 $("print").addEventListener("click", () => window.print());
+$("fit").addEventListener("click", () => {
+  state.fit = !state.fit;
+  localStorage.setItem("ejust-fit", state.fit ? "on" : "off");
+  fit();
+});
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(fit, 100); });
 // Print on a portrait page like the official sheet: shrink the timetable to the page width.
 const PRINT_WIDTH_PX = 1060;   // A3 portrait minus margins, at 96 dpi
 window.addEventListener("beforeprint", () => {
   const el = document.querySelector(".sheet-wrap .panels") || document.querySelector(".sheet-wrap .sheet");
   if (!el) return;
+  el.style.zoom = "";
   const w = el.scrollWidth;
   document.body.style.zoom = w > PRINT_WIDTH_PX ? String(PRINT_WIDTH_PX / w) : "";
 });
-window.addEventListener("afterprint", () => { document.body.style.zoom = ""; });
+window.addEventListener("afterprint", () => { document.body.style.zoom = ""; fit(); });
 window.addEventListener("hashchange", () => {
   const h = readHash();
   if (h.sem === state.sem && h.view === state.view && h.id === state.id) return;

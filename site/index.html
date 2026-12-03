@@ -1,10 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EJUST Timetable</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -23,6 +23,7 @@
         </select>
       </label>
       <label><span>Show</span><select id="entity"></select></label>
+      <button id="fit" type="button" class="secondary" title="Shrink the timetable to the window width, or show it at full size">Actual size</button>
       <button id="print" type="button" title="Print or save as PDF">Print</button>
     </nav>
     <img class="logo" src="ejust-logo.png" alt="E-JUST">
@@ -38,6 +39,6 @@
     <span id="generated"></span>
     · <a href="https://github.com/ahmedashrafmm/ejust-timetable-scheduler">source on GitHub</a>
   </footer>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
