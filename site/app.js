@@ -83,7 +83,9 @@ function optionHTML(doc, s, view) {
   if (view === "year" || view === "section") who = s.kind === "lecture" ? `(${teachers})` : teachers;
   else if (view === "room") who = `${sections} · ${teachers}`;
   else who = sections;
-  return `<span class="opt"><span class="title">${esc(s.label && s.label.includes("/") ? s.label : title)}</span>` +
+  const code = s.label && s.label.includes("/") ? s.label : spaced(s.course);
+  return `<span class="opt"><span class="code">${esc(code)}</span>` +
+    `<span class="title">${esc(s.label && s.label.includes("/") ? s.label : title)}</span>` +
     (KIND[s.kind] ? `<span class="kind">${KIND[s.kind]}</span>` : "") +
     `<span class="who">${esc(who)}</span>` +
     (view === "room" ? "" : `<span class="room">${esc(s.room)}</span>`) + `</span>`;
@@ -96,7 +98,11 @@ function place(row, rowSpan, col, colSpan, cls, html, style = "") {
 function blockHTML(doc, list, view, row, col, colSpan) {
   const s0 = list[0];
   const span = s0.length === "full" ? 2 : 1;
-  const tip = list.map((s) => `${s.course} ${KIND[s.kind] || "Lecture"} · ${s.room}`).join("\n");
+  const tip = list.map((s) => [
+    `${spaced(s.course)} ${doc._courses[s.course] || ""} — ${KIND[s.kind] || "Lecture"}`,
+    s.teachers.map((t) => doc._teachers[t] || t).join(" / "),
+    s.room,
+  ].filter(Boolean).join("\n")).join("\n\n");
   return place(row, span, col, colSpan, "s", list.map((s) => optionHTML(doc, s, view)).join(""),
                `--c:${colour(s0.course)}" title="${esc(tip)}`);
 }
@@ -161,13 +167,13 @@ function renderYear(doc, year) {
   for (const c of cells.values()) html += blockHTML(doc, c.list, "year", c.row, c.col, c.span);
 
   const rows = `repeat(3, auto) ` + doc.days.map(() => `repeat(${H}, minmax(2.9rem, auto)) .55rem`).join(" ");
-  return `<div class="sheet" style="flex:${n} 0 calc(6.3rem + ${n} * 5.2rem);min-width:calc(6.3rem + ${n} * 5.2rem);grid-template-columns:2rem 4.3rem repeat(${n}, minmax(0, 1fr));grid-template-rows:${rows}">${html}</div>`;
+  return `<div class="sheet" style="flex:${n} 0 calc(var(--side) + ${n} * var(--col));min-width:calc(var(--side) + ${n} * var(--col));grid-template-columns:var(--dcol) var(--tcol) repeat(${n}, minmax(0, 1fr));grid-template-rows:${rows}">${html}</div>`;
 }
 
 // all years side by side, separated by black bars — the layout of the printed sheet
 function renderSheet(doc, years) {
   const cols = years.map((y) => doc.sections.filter((s) => String(s.year) === String(y)).length);
-  const minW = `calc(${years.length} * 6.3rem + ${cols.reduce((a, b) => a + b, 0)} * 5.2rem + ${years.length - 1} * 10px)`;
+  const minW = `calc(${years.length} * var(--side) + ${cols.reduce((a, b) => a + b, 0)} * var(--col) + ${years.length - 1} * 10px)`;
   return `<div class="sheet-wrap"><div class="panels" style="min-width:${minW}">${years.map((y) => renderYear(doc, y)).join(`<div class="gap"></div>`)}</div></div>`;
 }
 
@@ -249,8 +255,14 @@ function fit() {
     const inner = wrap.firstElementChild;
     if (!inner) continue;
     inner.style.zoom = "";
-    const avail = wrap.clientWidth, need = inner.scrollWidth;
-    if (state.fit && avail > 0 && need > avail) inner.style.zoom = String(avail / need);
+    wrap.classList.remove("fitted");
+    const avail = wrap.clientWidth;
+    if (!state.fit || avail === 0 || inner.scrollWidth <= avail) continue;
+    // Too wide: switch to compact cells (code, type, room; details on hover) in a larger font,
+    // then shrink what is left to the window width.
+    if (inner.classList.contains("panels")) wrap.classList.add("fitted");   // year sheets only
+    const need = inner.scrollWidth;
+    if (need > avail) inner.style.zoom = String(avail / need);
   }
 }
 
@@ -303,6 +315,7 @@ window.addEventListener("beforeprint", () => {
   const el = document.querySelector(".sheet-wrap .panels") || document.querySelector(".sheet-wrap .sheet");
   if (!el) return;
   el.style.zoom = "";
+  el.parentElement.classList.remove("fitted");   // the printout keeps full cell text
   const w = el.scrollWidth;
   document.body.style.zoom = w > PRINT_WIDTH_PX ? String(PRINT_WIDTH_PX / w) : "";
 });
