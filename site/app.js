@@ -52,7 +52,9 @@ function prepare(doc) {
 
 function entities(doc, view) {
   if (view === "year") {
-    return [...new Set(doc.sections.map((s) => s.year))].sort().map((y) => ({ id: String(y), name: `${ordinal(y)} Year` }));
+    const years = [...new Set(doc.sections.map((s) => s.year))].sort();
+    return [{ id: "all", name: "All years (full sheet)" },
+            ...years.map((y) => ({ id: String(y), name: `${ordinal(y)} Year` }))];
   }
   if (view === "section") {
     return doc.sections.map((s) => ({ id: s.key, name: s.key + (s.label && s.label !== s.program ? ` · ${s.label}` : "") }));
@@ -159,7 +161,14 @@ function renderYear(doc, year) {
   for (const c of cells.values()) html += blockHTML(doc, c.list, "year", c.row, c.col, c.span);
 
   const rows = `repeat(3, auto) ` + doc.days.map(() => `repeat(${H}, minmax(2.9rem, auto)) .55rem`).join(" ");
-  return `<div class="sheet-wrap"><div class="sheet" style="min-width:calc(6.3rem + ${n} * 6.2rem);grid-template-columns:2rem 4.3rem repeat(${n}, minmax(0, 1fr));grid-template-rows:${rows}">${html}</div></div>`;
+  return `<div class="sheet" style="flex:${n} 0 calc(6.3rem + ${n} * 6.2rem);min-width:calc(6.3rem + ${n} * 6.2rem);grid-template-columns:2rem 4.3rem repeat(${n}, minmax(0, 1fr));grid-template-rows:${rows}">${html}</div>`;
+}
+
+// all years side by side, separated by black bars — the layout of the printed sheet
+function renderSheet(doc, years) {
+  const cols = years.map((y) => doc.sections.filter((s) => String(s.year) === String(y)).length);
+  const minW = `calc(${years.length} * 6.3rem + ${cols.reduce((a, b) => a + b, 0)} * 6.2rem + ${years.length - 1} * 10px)`;
+  return `<div class="sheet-wrap"><div class="panels" style="min-width:${minW}">${years.map((y) => renderYear(doc, y)).join(`<div class="gap"></div>`)}</div></div>`;
 }
 
 // ---- one section / teacher / room: days across, halves down -------------------------------
@@ -220,7 +229,11 @@ function render() {
   history.replaceState(null, "", `#${state.sem}/${state.view}/${encodeURIComponent(state.id || "")}`);
 
   if (!ent) { $("timetable").innerHTML = `<p class="empty">No sessions.</p>`; return; }
-  if (state.view === "year") { $("timetable").innerHTML = renderYear(doc, ent.id); return; }
+  if (state.view === "year") {
+    const years = ent.id === "all" ? ents.filter((e) => e.id !== "all").map((e) => e.id) : [ent.id];
+    $("timetable").innerHTML = renderSheet(doc, years);
+    return;
+  }
   const list = sessionsFor(doc, state.view, ent.id);
   $("timetable").innerHTML = list.length ? renderWeek(doc, list, state.view) : `<p class="empty">No sessions.</p>`;
 }
@@ -261,6 +274,15 @@ $("semester").addEventListener("change", async (e) => {
 $("view").addEventListener("change", (e) => { state.view = e.target.value; state.id = null; render(); });
 $("entity").addEventListener("change", (e) => { state.id = e.target.value; render(); });
 $("print").addEventListener("click", () => window.print());
+// Print on a portrait page like the official sheet: shrink the timetable to the page width.
+const PRINT_WIDTH_PX = 1060;   // A3 portrait minus margins, at 96 dpi
+window.addEventListener("beforeprint", () => {
+  const el = document.querySelector(".sheet-wrap .panels") || document.querySelector(".sheet-wrap .sheet");
+  if (!el) return;
+  const w = el.scrollWidth;
+  document.body.style.zoom = w > PRINT_WIDTH_PX ? String(PRINT_WIDTH_PX / w) : "";
+});
+window.addEventListener("afterprint", () => { document.body.style.zoom = ""; });
 window.addEventListener("hashchange", () => {
   const h = readHash();
   if (h.sem === state.sem && h.view === state.view && h.id === state.id) return;

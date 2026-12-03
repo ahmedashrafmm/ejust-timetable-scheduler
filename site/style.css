@@ -23,10 +23,8 @@ body { margin: 0; background: var(--page); color: var(--ink); }
   position: sticky; top: 0; z-index: 20;
 }
 .brand { display: flex; align-items: center; gap: .6rem; }
-.logo {
-  background: var(--accent); color: #fff; font-weight: 800; letter-spacing: .04em; font-size: .8rem;
-  padding: .35rem .5rem; border-radius: 4px;
-}
+.topbar nav { margin-left: auto; }
+.logo { height: 3.6rem; width: auto; display: block; align-self: center; }
 h1 { margin: 0; font-size: 1.35rem; font-weight: 700; }
 nav { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; }
 nav label { display: flex; flex-direction: column; gap: .15rem; font-size: .7rem; font-weight: 600;
@@ -51,6 +49,10 @@ footer a { color: var(--accent); }
   display: grid; position: relative; width: 100%;
   font-family: "Times New Roman", Times, serif;
 }
+.panels { display: flex; align-items: stretch; }
+.panels .gap { flex: 0 0 10px; background: #000; }
+.panels .sheet { width: auto; }
+.panels .sheet > div { min-width: 0; }
 .sheet > div { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0;
                overflow-wrap: anywhere; }
 .sheet .hd {
@@ -92,7 +94,10 @@ footer a { color: var(--accent); }
 /* phones: personal views become a day list */
 .days { display: none; }
 @media (max-width: 700px) {
-  .topbar { position: static; }
+  .topbar { position: static; align-items: center; }
+  .brand { flex: 1; }
+  .logo { height: 2.8rem; margin-left: auto; }
+  nav { order: 1; }
   nav, nav label, select { width: 100%; }
   .sheet-wrap.personal { display: none; }
   .days { display: block; }
@@ -105,9 +110,12 @@ footer a { color: var(--accent); }
 }
 
 @media print {
-  @page { size: A3 landscape; margin: 8mm; }
+  @page { size: A3 portrait; margin: 8mm; }
+  .sheet-wrap { border: 0; }
+  .sheet .s, .sheet .time { break-inside: avoid; }
   .topbar nav, footer, #print { display: none; }
-  .topbar { position: static; border: 0; padding: 0 0 .3rem; }
+  .topbar { position: static; border: 0; padding: 0 0 .3rem; align-items: center; }
+  .logo { height: 2.6rem; }
   body, main { background: #fff; padding: 0; }
   .sheet-wrap { overflow: visible; box-shadow: none; }
   .sheet-wrap.personal { display: block !important; }
