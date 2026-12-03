@@ -2,6 +2,8 @@
 
 **Live timetable:** https://ahmedashrafmm.github.io/ejust-timetable-scheduler/
 
+[![The 3rd Year timetable on the site, laid out like the official CSIT sheet](docs/images/site-year3.png)](https://ahmedashrafmm.github.io/ejust-timetable-scheduler/#fall/year/3)
+
 A constraint-programming timetable generator for the CSIT school at **Egypt-Japan University of
 Science and Technology (E-JUST)**. It turns a semester's data — rooms, staff, courses, student
 groups — into a clash-free weekly timetable for **every section, professor, TA and room**, and
