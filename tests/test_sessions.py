@@ -51,6 +51,17 @@ def test_practicals_per_lecture(tiny_copy):
     assert [s for s in ss if s.kind == "lecture"][0].size == 25
 
 
+def test_big_elective_lab_splits_into_lab_groups(tiny_copy):
+    # 50 students, biggest Lab room holds 30 -> two lab groups of 25
+    rewrite(tiny_copy, "offerings.csv",
+            "groups,course_id,lectures,labs,practicals_per,students,lecturers,tas\n"
+            "G1,C102,1,1,lecture,50,P1,T1\n")
+    ss = expand_sessions(load_semester(tiny_copy))
+    labs = [s for s in ss if s.kind == "lab"]
+    assert [s.size for s in labs] == [25, 25]
+    assert len({s.unit for s in labs}) == 2 and len({s.id for s in labs}) == 2
+
+
 def test_tutorial_and_lab_share_unit(tiny_copy):
     rewrite(tiny_copy, "offerings.csv",
             "groups,course_id,lectures,tutorials,labs,tutorial_length,lecturers,tas\n"

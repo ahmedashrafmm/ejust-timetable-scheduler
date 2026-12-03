@@ -65,7 +65,19 @@ def expand_sessions(sem: Semester) -> list[Session]:
             continue
         opts = practical_options(sem, o)
         if o.practicals_per == "lecture":
-            targets = [(None, "ALL", whole, keys)]
+            # one practical group for the whole row, split if no room of the right type holds it
+            n = 1
+            for kind_count, rtype in ((o.tutorials, "Lecture"), (o.labs, "Lab")):
+                if not kind_count:
+                    continue
+                if rtype == "Lab" and o.lab_room:
+                    caps = [r.capacity for r in sem.rooms if r.id == o.lab_room]
+                else:
+                    caps = [r.capacity for r in sem.rooms if r.type == rtype]
+                if caps and max(caps) > 0:
+                    n = max(n, -(-whole // max(caps)))
+            size = -(-whole // n)
+            targets = [(None, "ALL" if n == 1 else f"ALL{i}", size, keys) for i in range(1, n + 1)]
         else:
             targets = [(k, k, g.students_per_section, (k,)) for g in groups for k in g.section_keys]
         for section, key, size, units in targets:
