@@ -64,7 +64,7 @@ format is documented in [`data/README.md`](data/README.md). To add a semester, a
 ```bash
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e .[dev]
-pytest -q                                          # 64 tests
+pytest -q                                          # 78 tests
 python -m ejust_timetable solve data/fall -o fall.json
 python -m ejust_timetable build data _site && python -m http.server -d _site
 ```
