@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ejust-timetable"
+version = "1.0.0"
+description = "Constraint-programming timetable generator for EJUST (OR-Tools CP-SAT)"
+requires-python = ">=3.11"
+dependencies = ["ortools>=9.10", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: solves the full real semester"]
