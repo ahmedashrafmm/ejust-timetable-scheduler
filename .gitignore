@@ -6,3 +6,4 @@ _site/
 data-draft/
 .superpowers/
 out.json
+.claude/
