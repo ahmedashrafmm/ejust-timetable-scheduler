@@ -1,0 +1,5 @@
+InstructorID,Name,Role,PreferredSlots,QualifiedCourses
+P1,Dr. Demo One,Doctor,Any,"C101,C102"
+T1,Eng. Demo Two,Teaching Assistant,Any,"C101,C102"
+T2,Eng. Demo Three,Teaching Assistant,Not on Monday,C101
+B1,Eng. Pool,Pool,Any,
